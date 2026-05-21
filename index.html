@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Symbol</title>
+    <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    body {
+      background: #fff;
+      color: #000;
+      font-family: 'Courier New', monospace;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none
+    }
+
+    #main,
+    #lsel {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px
+    }
+
+    #lsel {
+      display: none
+    }
+
+    #game {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column
+    }
+
+    .ttl {
+      font-size: 3rem;
+      font-weight: bold;
+      color: #000;
+      letter-spacing: 8px
+    }
+
+    .sub {
+      color: #888;
+      font-size: .85rem;
+      letter-spacing: 2px
+    }
+
+    .btn {
+      background: transparent;
+      border: 2px solid #000;
+      color: #000;
+      padding: 10px 28px;
+      font: bold 1rem 'Courier New', monospace;
+      cursor: pointer;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      transition: all .15s;
+      touch-action: manipulation
+    }
+
+    .btn:hover,
+    .btn:active {
+      background: #000;
+      color: #fff
+    }
+
+    .btn.r {
+      border-color: #999;
+      color: #777
+    }
+
+    .btn.g {
+      border-color: #000;
+      color: #000
+    }
+
+    .btn.g:hover,
+    .btn.g:active {
+      background: #000;
+      color: #fff
+    }
+
+    .btn.r:hover,
+    .btn.r:active {
+      background: #999;
+      color: #fff
+    }
+
+    .btn.d {
+      color: #ccc;
+      border-color: #ccc;
+      cursor: default
+    }
+
+    .btn.d:hover,
+    .btn.d:active {
+      background: transparent;
+      color: #ccc;
+      box-shadow: none
+    }
+
+    #lgrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px
+    }
+
+    .lbtn {
+      padding: 12px 6px;
+      font-size: .8rem;
+      min-width: 86px
+    }
+
+    #hud {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 18px;
+      background: #fff;
+      border-bottom: 1px solid #ccc;
+      font-size: .82rem;
+      flex-shrink: 0
+    }
+
+    #hud b {
+      color: #000
+    }
+
+    #pbar {
+      height: 4px;
+      background: #ddd;
+      flex-shrink: 0
+    }
+
+    #pfill {
+      height: 100%;
+      background: #000;
+      width: 0%;
+      transition: width .06s
+    }
+
+    #cvs {
+      flex: 1;
+      display: block
+    }
+
+    /* bottom controls */
+    #cbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      background: #fff;
+      border-top: 1px solid #ccc;
+      flex-shrink: 0;
+      gap: 6px
+    }
+
+    #movebtns {
+      display: flex;
+      gap: 6px
+    }
+
+    #sysbtns {
+      display: flex;
+      gap: 6px
+    }
+
+    .cbtn {
+      background: transparent;
+      border: 2px solid #bbb;
+      color: #555;
+      padding: 8px 16px;
+      font: bold .85rem 'Courier New', monospace;
+      cursor: pointer;
+      letter-spacing: 2px;
+      border-radius: 4px;
+      touch-action: manipulation;
+      min-width: 56px;
+      text-align: center
+    }
+
+    .cbtn:active,
+    .cbtn.held {
+      background: #000;
+      border-color: #000;
+      color: #fff
+    }
+
+    .cbtn.r {
+      border-color: #ccc;
+      color: #bbb
+    }
+
+    .cbtn.r:active,
+    .cbtn.r.held {
+      background: #999;
+      border-color: #999;
+      color: #fff
+    }
+
+    /* overlay */
+    #ovl {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, .92);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 10
+    }
+
+    #ovl.on {
+      display: flex
+    }
+
+    #ovlT {
+      font-size: 2.3rem;
+      font-weight: bold;
+      color: #000
+    }
+
+    #ovlA,
+    #ovlB {
+      color: #888;
+      font-size: .88rem
+    }
+
+    /* legend */
+    #leg {
+      display: none;
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: #fff;
+      border: 1px solid #bbb;
+      padding: 12px 16px;
+      font-size: .76rem;
+      line-height: 2;
+      z-index: 5;
+      border-radius: 4px;
+      pointer-events: none;
+      color: #000
+    }
+
+    .lr {
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    .ls {
+      min-width: 14px;
+      text-align: center;
+      font-weight: bold
+    }
+  </style>
+  </head>
+
+  <body>
+
+    <div id="main">
+      <div class="ttl">SYMBOL</div>
+      <button class="btn" onclick="showLsel()">PLAY</button>
+    </div>
+
+    <div id="lsel">
+      <div class="ttl" style="font-size:2rem">SELECT LEVEL</div><br>
+      <div id="lgrid"></div><br>
+      <button class="btn r" onclick="showMain()">BACK</button>
+    </div>
+
+    <div id="game">
+      <div id="hud">
+        <div>LEVEL: <b id="hL">-</b></div>
+        <div>DEATHS: <b id="hD">0</b></div>
+        <div>BEST: <b id="hB">-</b></div>
+        <div><b id="hP">0</b>%</div>
+      </div>
+      <div id="pbar">
+        <div id="pfill"></div>
+      </div>
+      <canvas id="cvs"></canvas>
+      <div id="leg"></div>
+      <div id="ovl">
+        <div id="ovlT"></div>
+        <div id="ovlA"></div>
+        <div id="ovlB"></div>
+        <button class="btn g" id="ovlBtn"></button>
+        <button class="btn r" onclick="goMain()">MENU</button>
+      </div>
+      <div id="cbar">
+        <div id="movebtns">
+          <button class="cbtn" id="btnL">◄ LEFT</button>
+          <button class="cbtn" id="btnR">RIGHT ►</button>
+          <button class="cbtn" id="btnJ">▲ JUMP</button>
+        </div>
+        <div id="sysbtns">
+          <button class="cbtn r" onclick="restart()">R</button>
+          <button class="cbtn r" onclick="goMain()">ESC</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    "use strict";
+    const LVL = [
+      {
+        name: "TUTORIAL", rows: [
+          "            A/D = MOVE        W/SPACE = JUMP         REACH THE []   ",
+          "                                                            ",
+          "                                                                     ",
+          "                                                                     ",
+          "              ^                 ^                 ^            $     ",
+          "________________________________________________________________   ",
+        ]
+      },
+      {
+        name: "SPIKY PLAINS", rows: [
+          "                                                                                 ",
+          "                                                                                 ",
+          "                                                                                 ",
+          "                                                                                 ",
+          "        ^          ^          ^^          ^^          ^^^          ^^^          $",
+          "_________________________________________________________________________________",
+        ]
+      },
+      {
+        name: "THE GAPS", rows: [
+          "                                                                                       ",
+          "                                                                                       ",
+          "                                                                                       ",
+          "                                                                                       ",
+          "        ^  ^              ^  ^               ^   ^                ^        ^          $",
+          "_________  ______     _____  ______     _________      _______    ______   ___________ ",
+        ]
+      },
+      {
+        name: "JUMPING STARS", rows: [
+          "                                                                ",
+          "       | |                                                       | |  | |  | |          ",
+          "       | |                                                       | |  | |  | |          ",
+          "       | |                                                       | |  | |  | |          ",
+          "        *         ^*    *^    ^      *   ^     *      ^*          *    *    *     $  ",
+          "______________________________     _____________  ______   ______________________  ",
+        ]
+      },
+      {
+        name: "BIGGER GAPS", rows: [
+          "                                                                                       ",
+          "                                                                                       ",
+          "                                                                                       ",
+          "                                                                                       ",
+          "        ^   ^        ^     ^ ^ ^    *           ^    ^        *       ^   ^            $",
+          "_________    ___      _____     ____      _________     ______     ___     ____________",
+        ]
+      },
+      {
+        name: "BOUNCE HOUSE", rows: [
+          "                            ~ = BOUNCE PAD                                        ",
+          "                       | || || |                                                             ",
+          "                       | || || |                                                             ",
+          "                       | || || |                                                             ",
+          "        ^    ^^^^^      *  *  *       ^         ^   ^                 ^          $     ",
+          "__________~           ___________~           ____     __~           _____________     ",
+        ]
+      },
+      {
+        name: "BLINK PLAINS", rows: [
+          "                   ! = FLOOR THAT APPEARS AND DISAPPEARS                    ",
+          "                               | |                                             ",
+          "                               | |                                             ",
+          "                               | |                                             ",
+          "     ^  ^    ^  ^       ^ ^     *    ^^                 ^ ^     ^ ^ ^ ^    $",
+          "____      !!     ______     __!!!!!_______~        !!!!     _~           __",
+        ]
+      },
+      {
+        name: "SPIKE^2", rows: [
+          "                                                                                ",
+          "                      | |                                                      ",
+          "                      |                                                      ",
+          "          |^|         |                  |^|                                  ",
+          "   ^ *    | |  ^ * ^   *  ^   ^ * ^      | |    ^ * ^   ^ *                    $",
+          "___    !!!    _     !!_ _  ___     _____     __!     !!_ _ ~___!!!_____________",
+        ]
+      },
+    ];
+    let PR = { cl: new Set([0]), be: {}, td: 0 };
+    try {
+      const s = JSON.parse(localStorage.getItem('sdash3') || '{}');
+      if (s.cl) PR.cl = new Set(s.cl);
+      if (s.be) PR.be = s.be;
+      if (s.td) PR.td = s.td;
+    } catch (_) { }
+    const sv = () => { try { localStorage.setItem('sdash3', JSON.stringify({ cl: [...PR.cl], be: PR.be, td: PR.td })) } catch (_) { } };
+
+    const CVS = document.getElementById('cvs');
+    const CTX = CVS.getContext('2d');
+
+    const FS = 20;
+    const FONT = `bold ${FS}px 'Courier New',monospace`;
+    CTX.font = FONT;
+    const CW = CTX.measureText('M').width;
+    const CH = FS * 1.38;
+
+    function resizeCvs() {
+      CVS.width = window.innerWidth;
+      CVS.height = window.innerHeight
+        - document.getElementById('hud').offsetHeight
+        - document.getElementById('pbar').offsetHeight
+        - document.getElementById('cbar').offsetHeight - 2;
+    }
+    window.addEventListener('resize', () => { resizeCvs(); if (G) renderG(); });
+
+    const SC = {
+      '_': '#000', '~': '#555', '$': '#000', '|': '#333',
+      '^': '#000', '*': '#444', '-': '#222', '!': null, ' ': null
+    };
+    const SG = {};
+    const SOLID = new Set(['_', '~']);
+    const KILL = new Set(['^', '-']);
+
+    const KEYS = { left: false, right: false, jump: false };
+    let jumpConsumed = false;
+
+    function pressLeft(on) { KEYS.left = on; if (on) document.getElementById('btnL').classList.add('held'); else document.getElementById('btnL').classList.remove('held'); }
+    function pressRight(on) { KEYS.right = on; if (on) document.getElementById('btnR').classList.add('held'); else document.getElementById('btnR').classList.remove('held'); }
+    function pressJump(on) {
+      if (on && !jumpConsumed) { jump(); jumpConsumed = true; }
+      if (!on) jumpConsumed = false;
+      KEYS.jump = on;
+      if (on) document.getElementById('btnJ').classList.add('held');
+      else document.getElementById('btnJ').classList.remove('held');
+    }
+
+
+    document.addEventListener('keydown', e => {
+      if (e.repeat) return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') pressLeft(true);
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') pressRight(true);
+      if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); pressJump(true); }
+      if (e.code === 'KeyR') restart();
+      if (e.code === 'Escape') goMain();
+    });
+    document.addEventListener('keyup', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') pressLeft(false);
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') pressRight(false);
+      if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) pressJump(false);
+    });
+
+    function bindBtn(id, pressFn) {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', e => { e.preventDefault(); pressFn(true); });
+      el.addEventListener('pointerup', e => { e.preventDefault(); pressFn(false); });
+      el.addEventListener('pointerleave', e => { pressFn(false); });
+      el.addEventListener('pointercancel', e => { pressFn(false); });
+    }
+    bindBtn('btnL', pressLeft);
+    bindBtn('btnR', pressRight);
+    bindBtn('btnJ', pressJump);
+
+
+    let G = null;
+    const NR = 6;
+    const FLOOR_R = 5;
+    const OBS_R = 4;
+
+    function mkGame(li) {
+      const lv = LVL[li];
+      const NC = lv.rows.reduce((m, r) => Math.max(m, r.length), 0);
+      const grid = lv.rows.map(r => r.padEnd(NC, ' '));
+
+      let spawnCol = 12;
+      for (let c = 0; c < NC; c++) if (grid[FLOOR_R][c] === '_') { spawnCol = c; break; }
+
+      let finCol = NC - 3;
+      outer: for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) if (grid[r][c] === '$') { finCol = c; break outer; }
+
+      return {
+        li, grid, NC, finCol,
+        px: spawnCol,
+        py: OBS_R,
+        vx: 0,
+        vy: 0,
+        onGround: false,
+        alive: true, won: false,
+        deaths: 0,
+        sawT: 0,
+        camF: 0,
+        paused: false,
+        raf: null, lastTs: 0,
+      };
+    }
+
+
+    const SPEED = 11;
+    const GRAV = 34;    
+    const JUMP_V = -13;   
+    const BOUNCE_V = -18;   
+    const MAXFALL = 20;    
+
+    function gc(g, r, c) {
+      if (r < 0 || r >= NR || c < 0 || c >= g.NC) return ' ';
+      return g.grid[r][c];
+    }
+
+    function step(g, dt) {
+      if (!g.alive || g.won || g.paused) return;
+
+      g.sawT += dt;
+
+      if (KEYS.right) g.px += SPEED * dt;
+      if (KEYS.left) g.px -= SPEED * dt;
+      g.px = Math.max(0, Math.min(g.px, g.NC - 1));
+
+      g.vy = Math.min(g.vy + GRAV * dt, MAXFALL);
+      const prevPy = g.py;
+      g.py += g.vy * dt;
+
+      const wallRow = Math.floor(g.py);
+      const wCr = Math.min(Math.floor(g.px + 0.6), g.NC - 1);
+      const wCl = Math.floor(g.px);
+      if (gc(g, wallRow, wCr) === '|') g.px = wCr - 0.61;
+      if (gc(g, wallRow, wCl) === '|') g.px = wCl + 1.01;
+
+      const cl = Math.floor(g.px);
+      const cr = Math.min(Math.floor(g.px + 0.6), g.NC - 1);
+
+      g.onGround = false;
+      if (g.vy >= 0) {
+        const r0 = Math.floor(prevPy) + 1;
+        const r1 = Math.min(Math.floor(g.py) + 1, NR - 1);
+        let landed = false;
+        outer:
+        for (let fr = r0; fr <= r1; fr++) {
+          for (const c of [cl, cr]) {
+            const t = gc(g, fr, c);
+            const solid = SOLID.has(t) || (t === '!' && floorBlink(g.sawT));
+            if (solid) {
+              if (t === '~') {
+                g.py = fr - 1.01;
+                g.vy = BOUNCE_V;
+              } else {
+                g.py = fr - 1;
+                g.vy = 0;
+                g.onGround = true;
+              }
+              landed = true;
+              break outer;
+            }
+          }
+        }
+      }
+
+      if (g.vy < 0) {
+        const hRow = Math.floor(g.py) - 1;
+        for (const c of [cl, cr]) {
+          if (SOLID.has(gc(g, hRow, c))) {
+            g.py = hRow + 1;
+            g.vy = 0;
+            break;
+          }
+        }
+      }
+
+      if (g.py + 1 >= NR) { die(g); return; }
+
+      const pRowHead = Math.floor(g.py);
+      const pRowFoot = Math.min(Math.floor(g.py + 0.5), NR - 1);
+      for (const c of [cl, cr]) {
+        if (KILL.has(gc(g, pRowHead, c))) { die(g); return; }
+        if (pRowFoot !== pRowHead && KILL.has(gc(g, pRowFoot, c))) { die(g); return; }
+      }
+
+      for (const c of [cl, cr]) {
+        for (let r = 0; r < NR; r++) {
+          if (gc(g, r, c) === '*') {
+            const sawRow = 4 + sawOffset(g.sawT, c);
+            if (g.py < sawRow + 0.8 && g.py + 0.8 > sawRow) { die(g); return; }
+          }
+        }
+      }
+
+      for (const c of [cl, cr]) {
+        for (let r = 0; r < NR; r++) {
+          if (gc(g, r, c) === '$') { win(g); return; }
+        }
+      }
+    }
+
+
+    function sawOffset(t, col) {
+      return -Math.abs(Math.sin(t * Math.PI * 0.8 + col * 0.5)) * 2;
+    }
+
+    function floorBlink(t) {
+      return (t % 3.1) < 1.8;
+    }
+
+    function jump() {
+      if (!G || !G.alive || G.won || G.paused) return;
+      if (G.onGround) { G.vy = JUMP_V; G.onGround = false; }
+    }
+
+    let STARS = [];
+    function genStars() {
+      STARS = [];
+      for (let i = 0; i < 90; i++) STARS.push({
+        x: Math.random() * CVS.width,
+        y: Math.random() * CVS.height * 0.7,
+        r: Math.random() * 1.4 + 0.3,
+        a: Math.random() * 0.35 + 0.08
+      });
+    }
+
+    function renderG() {
+      if (!G) return;
+      const g = G;
+      CTX.fillStyle = '#fff';
+      CTX.fillRect(0, 0, CVS.width, CVS.height);
+
+      CTX.font = FONT;
+      CTX.textBaseline = 'top';
+
+      const visC = CVS.width / CW;
+      g.camF = Math.max(0, Math.min(g.px - visC * 0.38, g.NC - visC));
+      const camPx = g.camF * CW;
+      const rOffPx = Math.round((CVS.height - 5 * CH) / 2);
+
+      const firstCol = Math.max(0, Math.floor(g.camF) - 1);
+      const lastCol = Math.min(g.NC - 1, firstCol + Math.ceil(CVS.width / CW) + 2);
+
+      for (let dr = 0; dr < 4; dr++) {
+        const sy = rOffPx + dr * CH;
+        for (let dc = firstCol; dc <= lastCol; dc++) {
+          const ch = gc(g, dr, dc);
+          if (!ch || ch === ' ') continue;
+          CTX.fillStyle = SC[ch] || '#000';
+          CTX.fillText(ch, dc * CW - camPx, sy);
+        }
+      }
+
+      const groundY = rOffPx + 4 * CH;
+      for (let dc = firstCol; dc <= lastCol; dc++) {
+        const ch4 = gc(g, 4, dc);
+        const ch5 = gc(g, 5, dc);
+        const ch = ch4 !== ' ' ? ch4 : ch5;
+        if (!ch || ch === ' ') continue;
+        if (ch === '*') {
+          const sy = groundY + sawOffset(g.sawT, dc) * CH;
+          CTX.fillStyle = '#000';
+          CTX.fillText('*', dc * CW - camPx, sy);
+        } else if (ch === '!') {
+          const on = floorBlink(g.sawT);
+          CTX.fillStyle = '#e0e0e0';
+          CTX.fillText('!', dc * CW - camPx, groundY);
+          if (on) {
+            CTX.fillStyle = '#000';
+            CTX.fillText('_', dc * CW - camPx, groundY);
+          }
+        } else {
+          CTX.fillStyle = SC[ch] || '#000';
+          CTX.fillText(ch === '$' ? '[]' : ch, dc * CW - camPx, groundY);
+        }
+      }
+
+      if (g.alive && !g.won) {
+        CTX.font = `bold ${FS * 1.6}px 'Courier New',monospace`;
+        CTX.fillStyle = '#000';
+        CTX.fillText('○', g.px * CW - camPx - CW * 0.3, rOffPx + g.py * CH - CH * 0.3);
+        CTX.font = FONT;
+      }
+
+      const pct = Math.min(100, Math.max(0, Math.floor((g.px / g.finCol) * 100)));
+      document.getElementById('pfill').style.width = pct + '%';
+      document.getElementById('hP').textContent = pct;
+      document.getElementById('hD').textContent = PR.td;
+      document.getElementById('hB').textContent = PR.be[g.li] != null ? PR.be[g.li] + '%' : '-';
+    }
+
+    function loop(ts) {
+      if (!G || G.paused) return;
+      const rawDt = (ts - G.lastTs) / 1000;
+      G.lastTs = ts;
+      const dt = Math.min(rawDt, 0.033); 
+      if (G.alive && !G.won) { step(G, dt); renderG(); }
+      G.raf = requestAnimationFrame(loop);
+    }
+
+    function die(g) {
+      g.alive = false; g.deaths++; PR.td++;
+      const pct = Math.min(99, Math.max(0, Math.floor((g.px / g.finCol) * 100)));
+      if (PR.be[g.li] == null || pct > PR.be[g.li]) PR.be[g.li] = pct;
+      sv();
+      setOvl('YOU DIED',
+        `${pct}% reached  ·  Deaths this run: ${g.deaths}`,
+        'You got this — keep going!',
+        'RETRY', restart, '#fff');
+    }
+    function win(g) {
+      g.won = true; PR.cl.add(g.li); PR.be[g.li] = 100;
+      const nxt = g.li + 1;
+      if (nxt < LVL.length) PR.cl.add(nxt);
+      sv();
+      const hasNxt = nxt < LVL.length;
+      setOvl('LEVEL CLEAR!',
+        `Deaths: ${g.deaths}  ·  Total: ${PR.td}`,
+        hasNxt ? `UNLOCKED: ${LVL[nxt].name}` : 'YOU COMPLETED ALL LEVELS!',
+        hasNxt ? 'NEXT LEVEL' : 'MENU',
+        () => { if (hasNxt) startLevel(nxt); else goMain(); }, '#fff');
+    }
+
+    function setOvl(t, a, b, btn, cb, col) {
+      if (G) G.paused = true;
+      document.getElementById('ovlT').textContent = t;
+      document.getElementById('ovlT').style.color = col || '#ffe600';
+      document.getElementById('ovlA').textContent = a;
+      document.getElementById('ovlB').textContent = b;
+      const el = document.getElementById('ovlBtn');
+      el.textContent = btn;
+      el.onclick = () => { hideOvl(); cb(); };
+      document.getElementById('ovl').classList.add('on');
+    }
+    function hideOvl() {
+      document.getElementById('ovl').classList.remove('on');
+      if (G) G.paused = false;
+    }
+
+    function showMain() {
+      stopGame();
+      document.getElementById('main').style.display = 'flex';
+      document.getElementById('lsel').style.display = 'none';
+      document.getElementById('game').style.display = 'none';
+    }
+    function showLsel() {
+      buildGrid();
+      document.getElementById('main').style.display = 'none';
+      document.getElementById('lsel').style.display = 'flex';
+    }
+    function goMain() { showMain(); }
+
+    function startLevel(li) {
+      stopGame();
+      document.getElementById('main').style.display = 'none';
+      document.getElementById('lsel').style.display = 'none';
+      document.getElementById('game').style.display = 'flex';
+      hideOvl();
+      resizeCvs();
+      genStars();
+
+      pressLeft(false); pressRight(false); pressJump(false);
+      jumpConsumed = false;
+
+      G = mkGame(li);
+      document.getElementById('hL').textContent = LVL[li].name;
+
+      requestAnimationFrame(ts => { G.lastTs = ts; G.raf = requestAnimationFrame(loop); });
+    }
+
+    function restart() {
+      pressLeft(false); pressRight(false); pressJump(false);
+      jumpConsumed = false;
+      if (G) startLevel(G.li);
+    }
+
+    function stopGame() {
+      if (G) { cancelAnimationFrame(G.raf); G = null; }
+      pressLeft(false); pressRight(false); pressJump(false);
+      jumpConsumed = false;
+    }
+
+    function buildGrid() {
+      const el = document.getElementById('lgrid');
+      el.innerHTML = '';
+      for (let i = 0; i < LVL.length; i++) {
+        const l = LVL[i];
+        const ok = PR.cl.has(i) || i === 0;
+        const b = document.createElement('button');
+        b.className = 'btn lbtn' + (ok ? '' : ' d');
+        b.style.borderColor = ok ? '#000' : '#ccc';
+        b.style.color = ok ? '#000' : '#ccc';
+        const p = PR.be[i];
+        b.innerHTML = `${i === 0 ? 'TUT' : 'LV' + i}<br><small style="font-size:.68rem">${p != null ? p + '%' : ok ? 'NEW' : 'LOCKED'}</small>`;
+        if (ok) b.onclick = () => startLevel(i);
+        el.appendChild(b);
+      }
+    }
+
+    showMain();
+  </script>
+  </body>
+
+</html>
